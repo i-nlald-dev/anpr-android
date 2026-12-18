@@ -81,7 +81,9 @@ class LicensePlateDetector(private val context: Context) {
     }
     
     private fun createOutputBuffer(shape: IntArray): ByteBuffer {
-        val byteCount = shape.product() * 4 // Assuming float32 output
+        var byteCount = 1
+        for (dim in shape) byteCount *= dim
+        byteCount *= 4 // Assuming float32 output
         return ByteBuffer.allocateDirect(byteCount).order(ByteOrder.nativeOrder())
     }
     

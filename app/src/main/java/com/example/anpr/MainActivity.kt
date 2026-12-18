@@ -115,8 +115,12 @@ class MainActivity : AppCompatActivity() {
         val imageCapture = imageCapture ?: return
         
         val executor = ContextCompat.getMainExecutor(this)
+        val outputFileOptions = ImageCapture.OutputFileOptions.Builder(
+            java.io.File(cacheDir, "capture.jpg")
+        ).build()
+        
         imageCapture.takePicture(
-            Executors.newSingleThreadExecutor(),
+            outputFileOptions,
             executor,
             object : ImageCapture.OnImageSavedCallback {
                 override fun onError(exc: ImageCaptureException) {
@@ -125,7 +129,10 @@ class MainActivity : AppCompatActivity() {
                 
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     // Load bitmap and process
-                    val bitmap = getBitmapFromUri(outputFileResults.savedUri!!)
+                    val uri = outputFileResults.savedUri ?: android.net.Uri.fromFile(
+                        java.io.File(cacheDir, "capture.jpg")
+                    )
+                    val bitmap = getBitmapFromUri(uri)
                     processImageForPlates(bitmap)
                 }
             }
