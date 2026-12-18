@@ -6,6 +6,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -16,9 +17,10 @@ import kotlin.coroutines.suspendCoroutine
  * Uses Google ML Kit on-device OCR + RegionDecoder for Russian plates
  */
 class LicensePlateDetector(private val context: android.content.Context) {
-    
-    private val textRecognizer: TextRecognizer = TextRecognition.getClient()
-    
+
+    private val textRecognizer: TextRecognizer =
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+
     /**
      * Detect license plates in an image
      * @param bitmap Input image
@@ -33,11 +35,11 @@ class LicensePlateDetector(private val context: android.content.Context) {
                         .addOnSuccessListener { result ->
                             continuation.resume(result)
                         }
-                        .addOnFailureListener { 
+                        .addOnFailureListener {
                             continuation.resume(null)
                         }
                 }
-                
+
                 val rawTexts: List<String> = if (text != null) {
                     text.textBlocks
                         .flatMap { block -> block.lines }
@@ -45,13 +47,13 @@ class LicensePlateDetector(private val context: android.content.Context) {
                 } else {
                     emptyList()
                 }
-                
+
                 // Filter for plate-like patterns
                 val plates = rawTexts
                     .map { extractPlateNumber(it) }
                     .filterNotNull()
                     .distinct()
-                
+
                 plates.map { plate ->
                     PlateDetection(
                         boundingBox = RectF(0f, 0f, 1f, 1f),
@@ -65,31 +67,30 @@ class LicensePlateDetector(private val context: android.content.Context) {
             }
         }
     }
-    
+
     /**
      * Try to extract a plate number from arbitrary text
      */
     private fun extractPlateNumber(text: String): String? {
         val cleaned = text.uppercase().replace(" ", "")
-        
+
         // Pattern: letter + 3 digits + 2 letters + 2-3 digit region code
         // Examples: A123BC77, B456DE99, X777OY17
-        val pattern = Regex("""([АВЕКМНОРСТУХ])\d{3}([АВЕКМНОРСТУХ]{2})\s?(\d{2,3})""")
+        val pattern = Regex("""([АВЕКМНОРСТУХ])\d{3}([АВЕКМНОРСТУХ]{2})(\d{2,3})""")
         val match = pattern.find(cleaned)
-        
+
         if (match != null) {
-            return "${match.groupValues[1]}${match.groupValues[2].take(3)}${match.groupValues[3]} ${match.groupValues[4]}"
-                .replace("  ", " ")
+            return "${match.groupValues[1]}${match.groupValues[2]}${match.groupValues[3]}"
         }
-        
+
         // Fallback: if text has digits and looks plate-like
         if (cleaned.contains(Regex("\\d{3}")) && cleaned.matches(Regex(".*\\d{2,3}$"))) {
             return cleaned
         }
-        
+
         return null
     }
-    
+
     fun close() {
         textRecognizer.close()
     }
