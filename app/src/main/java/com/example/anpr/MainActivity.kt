@@ -149,14 +149,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    private fun showResults(results: List<DetectionResult>) {
+    private fun showResults(results: List<PlateDetection>) {
         val resultText = findViewById<TextView>(R.id.resultText)
         
         if (results.isEmpty()) {
             resultText.text = "No plates detected"
         } else {
             val plateText = results.joinToString("\n") { result ->
-                "Plate: ${result.text}\nConfidence: ${String.format("%.2f", result.confidence)}"
+                "Plate: ${result.plateText}\nRegion: ${result.region}\nConfidence: ${String.format("%.2f", result.confidence)}"
             }
             resultText.text = plateText
         }

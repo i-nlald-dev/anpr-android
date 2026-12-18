@@ -23,16 +23,17 @@ class LicensePlateDetector(private val context: Context) {
     /**
      * Detect license plates in an image
      * @param bitmap Input image
-     * @return List of detection results with bounding boxes and recognized text
+     * @return List of detection results with bounding boxes, text, region, and confidence
      */
-    fun detectPlates(bitmap: Bitmap): List<DetectionResult> {
+    fun detectPlates(bitmap: Bitmap): List<PlateDetection> {
         if (interpreter == null) {
             // Return mock results when no model is loaded
             return listOf(
-                DetectionResult(
-                    RectF(100f, 100f, 400f, 200f),
-                    "A123BC",
-                    0.95f
+                PlateDetection(
+                    boundingBox = RectF(100f, 100f, 400f, 200f),
+                    plateText = "А123ВС 77",
+                    region = "Moscow",
+                    confidence = 0.95f
                 )
             )
         }
@@ -46,11 +47,5 @@ class LicensePlateDetector(private val context: Context) {
     }
 }
 
-/**
- * Detection result container
- */
-data class DetectionResult(
-    val boundingBox: RectF,
-    val text: String,
-    val confidence: Float
-)
+// Keep old DetectionResult for backward compatibility
+typealias DetectionResult = PlateDetection
