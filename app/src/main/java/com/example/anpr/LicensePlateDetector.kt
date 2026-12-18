@@ -31,11 +31,11 @@ class LicensePlateDetector(private val context: android.content.Context) {
 
         // Полный формат: Б 123 ББ 77|777
         private val plateFullRegex =
-            Regex("([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})(\d{2,3})")
+            Regex("""([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})(\d{2,3})""")
 
         // Без кода региона — если нижняя строка не попала в кадр
         private val plateNoRegionRegex =
-            Regex("([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})")
+            Regex("""([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})""")
     }
 
     /**
