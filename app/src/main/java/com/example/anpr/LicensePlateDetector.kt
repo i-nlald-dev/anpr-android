@@ -39,6 +39,24 @@ class LicensePlateDetector(private val context: android.content.Context) {
     }
 
     /**
+     * Нормализация частых OCR ошибок для российских номеров
+     * Исправляет путаницу: 0↔О, 8↔В, 5↔Б, 1↔I, C↔С
+     */
+    private fun normalizePlateChars(text: String): String = buildString {
+        for (ch in text) {
+            val normalized = when (ch) {
+                '0' -> 'О'
+                '8' -> 'В'
+                '5' -> 'Б'
+                'C', 'c' -> 'С'
+                'I', 'i' -> '1'
+                else -> ch
+            }
+            append(normalized)
+        }
+    }
+
+    /**
      * Detect license plates in an image
      * @param bitmap Input image
      * @return List of plate detections with text and region
@@ -46,7 +64,9 @@ class LicensePlateDetector(private val context: android.content.Context) {
     suspend fun detectPlates(bitmap: Bitmap): List<PlateDetection> {
         return withContext(Dispatchers.IO) {
             try {
-                val image = InputImage.fromBitmap(bitmap, 0)
+                // Scale bitmap to reduce memory and speed up OCR
+                val scaledBitmap = scaleBitmap(bitmap, 1024)
+                val image = InputImage.fromBitmap(scaledBitmap, 0)
                 val text: Text? = suspendCoroutine { continuation ->
                     textRecognizer.process(image)
                         .addOnSuccessListener { result ->
@@ -99,15 +119,16 @@ class LicensePlateDetector(private val context: android.content.Context) {
      * @return pair (full plate number, region code) or null if not a valid plate
      */
     private fun extractPlateNumber(rawText: String): Pair<String, String?>? {
-        val cleaned = normalize(rawText)
+        val normalized = normalize(rawText)
+        val corrected = normalizePlateChars(normalized)
 
         // Try full format with region code first
-        plateFullRegex.find(cleaned)?.let { m ->
+        plateFullRegex.find(corrected)?.let { m ->
             return "${m.groupValues[1]}${m.groupValues[2]}${m.groupValues[3]}${m.groupValues[4]}" to m.groupValues[4]
         }
         
         // Try without region code
-        plateNoRegionRegex.find(cleaned)?.let { m ->
+        plateNoRegionRegex.find(corrected)?.let { m ->
             return "${m.groupValues[1]}${m.groupValues[2]}${m.groupValues[3]}" to null
         }
         
@@ -116,5 +137,22 @@ class LicensePlateDetector(private val context: android.content.Context) {
 
     fun close() {
         textRecognizer.close()
+    }
+    
+    /**
+     * Scale bitmap to reduce size for faster OCR processing
+     */
+    private fun scaleBitmap(bitmap: Bitmap, maxSize: Int): Bitmap {
+        val scale = if (bitmap.width > bitmap.height) {
+            maxSize.toFloat() / bitmap.width
+        } else {
+            maxSize.toFloat() / bitmap.height
+        }
+        return Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * scale).toInt(),
+            (bitmap.height * scale).toInt(),
+            false
+        )
     }
 }
