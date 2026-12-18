@@ -1,6 +1,3 @@
-// License Plate Recognition Android App
-// Main Activity with CameraX integration and TFLite model loading
-
 package com.example.anpr
 
 import android.Manifest
@@ -17,14 +14,10 @@ import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.tensorflow.lite.Interpreter
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -33,17 +26,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var cameraExecutor: ExecutorService
     private lateinit var plateDetector: LicensePlateDetector
-    
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        
-        // Initialize detector
-        plateDetector = LicensePlateDetector(this)
-        
-        setupUI()
-        checkPermissionsAndStartCamera()
-    }
     
     // CameraX components
     private var imageCapture: ImageCapture? = null
@@ -62,6 +44,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        
+        // Initialize detector
+        plateDetector = LicensePlateDetector(this)
         
         setupUI()
         checkPermissionsAndStartCamera()
