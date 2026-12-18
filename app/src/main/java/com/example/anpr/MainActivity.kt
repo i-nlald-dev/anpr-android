@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     
     private lateinit var previewView: PreviewView
+    private lateinit var overlayView: PlateOverlayView
     private lateinit var cameraExecutor: ExecutorService
     private lateinit var plateDetector: LicensePlateDetector
     
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     
     private fun setupUI() {
         previewView = findViewById(R.id.cameraPreview)
+        overlayView = findViewById(R.id.plateOverlay)
         val captureButton = findViewById<Button>(R.id.captureButton)
         val plateNumberText = findViewById<TextView>(R.id.plateNumberText)
         val regionText = findViewById<TextView>(R.id.regionText)
@@ -145,6 +147,7 @@ class MainActivity : AppCompatActivity() {
             
             withContext(Dispatchers.Main) {
                 showResults(results)
+                overlayView.setDetections(results)
             }
         }
     }
