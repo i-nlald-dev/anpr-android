@@ -1,7 +1,6 @@
 package com.example.anpr
 
 import android.graphics.Bitmap
-import android.graphics.RectF
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -28,7 +27,7 @@ class LicensePlateDetector(private val context: android.content.Context) {
         return withContext(Dispatchers.IO) {
             try {
                 val image = InputImage.fromBitmap(bitmap, 0)
-                val text: Text = suspendCoroutine { continuation ->
+                val text: Text? = suspendCoroutine { continuation ->
                     textRecognizer.process(image)
                         .addOnSuccessListener { result ->
                             continuation.resume(result)

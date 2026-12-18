@@ -1,8 +1,6 @@
 package com.example.anpr
 
 import android.graphics.Bitmap
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -20,7 +18,7 @@ class CameraProcessor(private val plateDetector: LicensePlateDetector) {
     /**
      * Process an image frame and detect license plates
      */
-    suspend fun processFrame(bitmap: Bitmap): List<DetectionResult> {
+    suspend fun processFrame(bitmap: Bitmap): List<PlateDetection> {
         return withContext(Dispatchers.Default) {
             try {
                 // Run detection
