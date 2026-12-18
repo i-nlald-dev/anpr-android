@@ -59,7 +59,7 @@ class LicensePlateDetector(private val context: android.content.Context) {
     /**
      * Detect license plates in an image
      * @param bitmap Input image
-     * @return List of plate detections with text and region
+     * @return List of plate detections with text, region, and bounding box
      */
     suspend fun detectPlates(bitmap: Bitmap): List<PlateDetection> {
         return withContext(Dispatchers.IO) {
@@ -67,6 +67,7 @@ class LicensePlateDetector(private val context: android.content.Context) {
                 // Scale bitmap to reduce memory and speed up OCR
                 val scaledBitmap = scaleBitmap(bitmap, 1024)
                 val image = InputImage.fromBitmap(scaledBitmap, 0)
+                
                 val text: Text? = suspendCoroutine { continuation ->
                     textRecognizer.process(image)
                         .addOnSuccessListener { result ->
@@ -77,28 +78,34 @@ class LicensePlateDetector(private val context: android.content.Context) {
                         }
                 }
 
-                val rawTexts: List<String> = if (text != null) {
-                    text.textBlocks
-                        .flatMap { block -> block.lines }
-                        .map { it.text.trim() }
-                } else {
-                    emptyList()
+                val plates = mutableListOf<PlateDetection>()
+                
+                if (text != null) {
+                    // Collect all text lines with their bounding boxes
+                    for (block in text.textBlocks) {
+                        for (line in block.lines) {
+                            val lineText = line.text.trim()
+                            val box = line.boundingBox
+                            
+                            // Try to parse as plate
+                            val parsed = extractPlateNumber(lineText)
+                            if (parsed != null) {
+                                val (plate, regionCode) = parsed
+                                plates.add(
+                                    PlateDetection(
+                                        plateText = plate,
+                                        regionName = RegionDecoder.extractRegion(regionCode),
+                                        regionCode = regionCode,
+                                        confidence = 0.8f,
+                                        boundingBox = RectF(box)  // Real coordinates!
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
-
-                // Filter for plate-like patterns and split main/region part
-                val plates = rawTexts
-                    .mapNotNull { extractPlateNumber(it) }
-                    .distinctBy { it.first }
-
-                plates.map { (plate, regionCode) ->
-                    PlateDetection(
-                        boundingBox = RectF(0f, 0f, 1f, 1f),
-                        plateText = plate,
-                        regionCode = regionCode,
-                        regionName = RegionDecoder.extractRegion(regionCode),
-                        confidence = 0.8f
-                    )
-                }
+                
+                plates.distinctBy { it.plateText }
             } catch (e: Exception) {
                 emptyList()
             }

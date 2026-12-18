@@ -3,12 +3,12 @@ package com.example.anpr
 import android.graphics.RectF
 
 /**
- * Detection result container
+ * Detection result container with real bounding box coordinates
  */
 data class PlateDetection(
-    val boundingBox: RectF,
     val plateText: String,
-    val regionCode: String?,
     val regionName: String?,
-    val confidence: Float
+    val regionCode: String?,
+    val confidence: Float,
+    val boundingBox: RectF  // Real pixel coordinates from ML Kit
 )
