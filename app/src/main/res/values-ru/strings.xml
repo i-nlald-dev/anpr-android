@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Russian translations for license plate detection -->
+    <string name="app_name">ANPR: Распознавание номеров</string>
+    <string name="capture_prompt">Нажмите для распознавания номера</string>
+    <string name="no_plates_detected">Номера не обнаружены</string>
+    <string name="plate_detected">Номер обнаружен: %1$s</string>
+    <string name="camera_permission_denied">Требуется разрешение на камеру</string>
+    <string name="processing_error">Ошибка обработки</string>
+    <string name="confidence_level">Уверенность: %.0f%%</string>
+    <string name="camera_unavailable">Камера недоступна</string>
+    <string name="save_image_failed">Не удалось сохранить изображение</string>
+</resources>

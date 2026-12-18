@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- License plate detection UI strings -->
+    <string name="app_name">ANPR License Plate Reader</string>
+    <string name="capture_prompt">Tap capture to detect license plates</string>
+    <string name="no_plates_detected">No plates detected</string>
+    <string name="plate_detected">License plate detected: %1$s</string>
+    <string name="camera_permission_denied">Camera permission required</string>
+    <string name="processing_error">Processing error</string>
+    <string name="confidence_level">Confidence: %.0f%%</string>
+    <string name="camera_unavailable">Camera unavailable</string>
+    <string name="save_image_failed">Failed to save image</string>
+    <string name="loading_model">Loading model…</string>
+</resources>

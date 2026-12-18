@@ -1,0 +1,157 @@
+// License Plate Recognition Android App
+// Main Activity with CameraX integration and TFLite model loading
+
+package com.example.anpr
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.RectF
+import android.os.Bundle
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import org.tensorflow.lite.Interpreter
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+class MainActivity : AppCompatActivity() {
+    
+    private lateinit var previewView: PreviewView
+    private lateinit var cameraExecutor: ExecutorService
+    private lateinit var plateDetector: LicensePlateDetector
+    
+    // CameraX components
+    private var imageCapture: ImageCapture? = null
+    private var cameraProvider: ProcessCameraProvider? = null
+    
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            startCamera()
+        } else {
+            Toast.makeText(this, "Camera permission required", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        
+        setupUI()
+        checkPermissionsAndStartCamera()
+    }
+    
+    private fun setupUI() {
+        previewView = findViewById(R.id.cameraPreview)
+        val captureButton = findViewById<Button>(R.id.captureButton)
+        val resultText = findViewById<TextView>(R.id.resultText)
+        
+        captureButton.setOnClickListener {
+            captureImageForDetection()
+        }
+    }
+    
+    private fun checkPermissionsAndStartCamera() {
+        when {
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED -> {
+                startCamera()
+            }
+            else -> {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        }
+    }
+    
+    private fun startCamera() {
+        cameraExecutor = Executors.newSingleThreadExecutor()
+        
+        val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
+        cameraProviderFuture.addListener({
+            cameraProvider = cameraProviderFuture.get()
+            
+            // Preview use case
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+            
+            // Image capture use case
+            imageCapture = ImageCapture.Builder().build()
+            
+            // Bind lifecycle
+            try {
+                cameraProvider?.unbindAll()
+                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                
+                cameraProvider?.bindToLifecycle(
+                    this,
+                    cameraSelector,
+                    preview,
+                    imageCapture
+                )
+            } catch (exc: Exception) {
+                Toast.makeText(this, "Camera setup failed: ${exc.message}", Toast.LENGTH_SHORT).show()
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+    
+    private fun captureImageForDetection() {
+        val imageCapture = imageCapture ?: return
+        
+        val executor = ContextCompat.getMainExecutor(this)
+        imageCapture.takePicture(
+            Executors.newSingleThreadExecutor(),
+            executor,
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onError(exc: ImageCaptureException) {
+                    Toast.makeText(this@MainActivity, "Capture failed", Toast.LENGTH_SHORT).show()
+                }
+                
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    // Load bitmap and process
+                    val bitmap = getBitmapFromUri(outputFileResults.savedUri!!)
+                    processImageForPlates(bitmap)
+                }
+            }
+        )
+    }
+    
+    private fun getBitmapFromUri(uri: Uri): Bitmap {
+        return MediaStore.Images.Media.getBitmap(contentResolver, uri)
+    }
+    
+    private fun processImageForPlates(bitmap: Bitmap) {
+        lifecycleScope.launch(Dispatchers.Default) {
+            val results = plateDetector.detectPlates(bitmap)
+            
+            withContext(Dispatchers.Main) {
+                showResults(results)
+            }
+        }
+    }
+    
+    private fun showResults(results: List<DetectionResult>) {
+        val resultText = findViewById<TextView>(R.id.resultText)
+        
+        if (results.isEmpty()) {
+            resultText.text = "No plates detected"
+        } else {
+            val plateText = results.joinToString("\n") { result ->
+                "Plate: ${result.text}\nConfidence: ${String.format("%.2f", result.confidence)}"
+            }
+            resultText.text = plateText
+        }
+    }
+}
