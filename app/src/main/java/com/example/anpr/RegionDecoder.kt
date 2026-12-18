@@ -1,142 +1,111 @@
 package com.example.anpr
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.RectF
-
-/**
- * Russian license plate region decoder
- * Decodes region code from plate number format
- */
 object RegionDecoder {
-    
-    // Russian region codes (first 1-3 digits of plate)
-    private val regionMap = mapOf(
-        "1" to "Коми Republic",
-        "2" to "Adygea", "7" to "Bashkortostan",
-        "3" to "Buryatia", "4" to "Kalmykia", "8" to "Karelia", "9" to "Komi",
-        "10" to "Mordovia", "11" to "Mari El", "12" to "Chuvashia",
-        "13" to "Nizhny Novgorod Oblast", "14" to "Kostroma Oblast",
-        "15" to "Vladimir Oblast", "16" to "Tatarstan", "17" to "Kaliningrad Oblast",
-        "18" to "Udmurtia", "19" to "Krasnoyarsk Krai",
-        "20" to "Chechnya", "21" to "Chuvashia", "22" to "Altai Krai",
-        "23" to "Krasnodar Krai", "24" to "Krasnoyarsk Krai", "25" to "Primorsky Krai",
-        "26" to "Stavropol Krai", "27" to "Khabarovsk Krai",
-        "28" to "Amur Oblast", "29" to "Arkhangelsk Oblast",
-        "30" to "Astrakhan Oblast", "31" to "Belgorod Oblast",
-        "32" to "Bryansk Oblast", "33" to "Vladimir Oblast",
-        "34" to "Volgograd Oblast", "35" to "Vologda Oblast",
-        "36" to "Voronezh Oblast", "37" to "Ivanovo Oblast",
-        "38" to "Irkutsk Oblast", "39" to "Kaliningrad Oblast",
-        "40" to "Kaluga Oblast", "41" to "Kemerovo Oblast",
-        "42" to "Kirov Oblast", "43" to "Kostroma Oblast",
-        "44" to "Kurgan Oblast", "45" to "Kursk Oblast",
-        "46" to "Lipetsk Oblast", "47" to "Leningrad Oblast",
-        "48" to "Lipetsk Oblast", "49" to "Magadan Oblast",
-        "50" to "Moscow Oblast", "51" to "Murmansk Oblast",
-        "52" to "Nizhny Novgorod Oblast", "53" to "Novgorod Oblast",
-        "54" to "Novosibirsk Oblast", "55" to "Omsk Oblast",
-        "56" to "Orenburg Oblast", "57" to "Oryol Oblast",
-        "58" to "Penza Oblast", "59" to "Perm Krai",
-        "60" to "Pskov Oblast", "61" to "Rostov Oblast",
-        "62" to "Ryazan Oblast", "63" to "Samara Oblast",
-        "64" to "Saratov Oblast", "65" to "Sakhalin Oblast",
-        "66" to "Sverdlovsk Oblast", "67" to "Smolensk Oblast",
-        "68" to "Tambov Oblast", "69" to "Tver Oblast",
-        "70" to "Tomsk Oblast", "71" to "Tula Oblast",
-        "72" to "Tyumen Oblast", "73" to "Ulyanovsk Oblast",
-        "74" to "Chelyabinsk Oblast", "75" to "Zabaykalsky Krai",
-        "76" to "Yaroslavl Oblast", "77" to "Moscow",
-        "78" to "Saint Petersburg", "79" to "Jewish Autonomous Oblast",
-        "80" to "Nenets Autonomous District",
-        "82" to "Republic of Crimea", "83" to "Nenets Autonomous District",
-        "86" to "Khanty-Mansi Autonomous District",
-        "87" to "Chukotka Autonomous District",
-        "89" to "Yamalo-Nenets Autonomous District",
-        "90" to "Moscow Oblast", "91" to "Crimean Federal City",
-        "92" to "Sevastopol", "93" to "Krasnodar Krai",
-        "94" to "Transnistrian Moldovan Republic",
-        "95" to "Chechen Republic", "96" to "Sverdlovsk Oblast",
-        "97" to "Moscow", "98" to "Saint Petersburg",
-        "99" to "Moscow", "100" to "Saint Petersburg",
-        "102" to "Bashkortostan", "103" to "Republic of Mari El",
-        "104" to "Volgograd Oblast", "105" to "Moscow Oblast",
-        "116" to "Tatarstan", "119" to "Perm Krai",
-        "120" to "Permsky Krai", "121" to "Chelyabinsk Oblast",
-        "123" to "Krasnodar Krai", "124" to "Krasnoyarsk Krai",
-        "125" to "Primorsky Krai", "126" to "Stavropol Krai",
-        "127" to "Belgorod Oblast", "128" to "Tambov Oblast",
-        "129" to "Vladimir Oblast", "130" to "Astrakhan Oblast",
-        "132" to "Karachay-Cherkessia", "133" to "Voronezh Oblast",
-        "134" to "Volgograd Oblast", "135" to "Republic of Dagestan",
-        "138" to "Republic of Kalmykia", "139" to "Nenets Autonomous District",
-        "140" to "Republic of Kalmykia", "141" to "Republic of North Ossetia",
-        "142" to "Volgograd Oblast", "143" to "Kemerovo Oblast",
-        "144" to "Astrakhan Oblast", "145" to "Kalmykia",
-        "146" to "Ingushetia", "147" to "Astrakhan Oblast",
-        "148" to "Vitebsk Oblast", "149" to "Moscow",
-        "150" to "Moscow Oblast", "151" to "Yaroslavl Oblast",
-        "152" to "Nizhny Novgorod Oblast", "153" to "Bryansk Oblast",
-        "154" to "Novosibirsk Oblast", "155" to "Omsk Oblast",
-        "156" to "Orenburg Oblast", "157" to "Rostov Oblast",
-        "158" to "Tyumen Oblast", "159" to "Perm Krai",
-        "161" to "Rostov Oblast", "162" to "Samara Oblast",
-        "163" to "Samara Oblast", "164" to "Saratov Oblast",
-        "165" to "Yamalo-Nenets Autonomous District",
-        "166" to "Bashkortostan", "167" to "Kurgan Oblast",
-        "168" to "Tver Oblast", "169" to "Kaluga Oblast",
-        "170" to "Tomsk Oblast", "171" to "Tyumen Oblast",
-        "172" to "Academianok", "173" to "Ulyanovsk Oblast",
-        "174" to "Chelyabinsk Oblast", "176" to "Yaroslavl Oblast",
-        "177" to "Moscow", "178" to "Saint Petersburg",
-        "186" to "Republic of North Ossetia",
-        "190" to "Moscow Oblast", "193" to "Krasnodar Krai",
-        "194" to "Krasnodar Krai", "196" to "Sverdlovsk Oblast",
-        "197" to "Moscow", "198" to "Saint Petersburg",
-        "199" to "Moscow"
-    )
-    
-    /**
-     * Extract region from plate number
-     * @param plateText Plate text like "А123ВС 77" or "123 ABC 77"
-     * @return Region name or "Unknown region"
-     */
-    fun extractRegion(plateText: String): String {
-        // Extract LAST 2-3 digits (region code is always at the end)
-        val digits = plateText.filter { it.isDigit() }
-        if (digits.isEmpty()) return "Unknown region"
-        
-        // Take last 2-3 digits as region code
-        val regionCode = when {
-            digits.length >= 3 -> digits.takeLast(3)
-            digits.length == 2 -> digits
-            else -> return "Unknown region"
-        }
-        
-        return regionMap[regionCode] ?: "Unknown region ($regionCode)"
-    }
-    
-    /**
-     * Get all supported regions
-     */
-    fun getAllRegions(): Map<String, String> = regionMap
-    
-    /**
-     * Check if plate format is valid for Russia
-     */
-    fun isValidRussianPlate(plateText: String): Boolean {
-        // Russian plates: Letter + 3 digits + 2 letters + region code (2-3 digits)
-        val pattern = Regex("^[АВЕКМНОРСТУХ]\\d{3}[АВЕКМНОРСТУХ]{2}\\s?\\d{2,3}$")
-        return pattern.matches(plateText.replace(" ", ""))
-    }
-}
 
-/**
- * Detection result with region info
- */
-data class PlateDetection(
-    val boundingBox: RectF,
-    val plateText: String,
-    val region: String,
-    val confidence: Float
-)
+    private val regionNames: Map<String, String> = mapOf(
+        "01" to "Республика Адыгея", "101" to "Республика Адыгея",
+        "02" to "Республика Башкортостан", "102" to "Республика Башкортостан", "702" to "Республика Башкортостан",
+        "03" to "Республика Бурятия", "103" to "Республика Бурятия",
+        "04" to "Республика Алтай", "104" to "Республика Алтай",
+        "05" to "Республика Дагестан", "105" to "Республика Дагестан",
+        "06" to "Республика Ингушетия", "106" to "Республика Ингушетия",
+        "07" to "Кабардино-Балкарская Республика", "107" to "Кабардино-Балкарская Республика",
+        "08" to "Республика Калмыкия", "108" to "Республика Калмыкия",
+        "09" to "Карачаево-Черкесская Республика", "109" to "Карачаево-Черкесская Республика",
+        "10" to "Республика Карелия",
+        "11" to "Республика Коми", "111" to "Республика Коми",
+        "12" to "Республика Марий Эл", "112" to "Республика Марий Эл",
+        "13" to "Республика Мордовия", "113" to "Республика Мордовия",
+        "14" to "Республика Саха (Якутия)", "114" to "Республика Саха (Якутия)",
+        "15" to "Республика Северная Осетия — Алания", "115" to "Республика Северная Осетия — Алания",
+        "16" to "Республика Татарстан", "116" to "Республика Татарстан", "716" to "Республика Татарстан",
+        "17" to "Республика Тыва", "117" to "Республика Тыва",
+        "18" to "Удмуртская Республика", "118" to "Удмуртская Республика",
+        "19" to "Республика Хакасия", "119" to "Республика Хакасия",
+        "21" to "Чувашская Республика", "121" to "Чувашская Республика",
+        "22" to "Алтайский край", "122" to "Алтайский край",
+        "23" to "Краснодарский край", "93" to "Краснодарский край",
+        "123" to "Краснодарский край", "193" to "Краснодарский край", "323" to "Краснодарский край",
+        "24" to "Красноярский край", "84" to "Красноярский край",
+        "88" to "Красноярский край", "124" to "Красноярский край",
+        "25" to "Приморский край", "125" to "Приморский край", "725" to "Приморский край",
+        "26" to "Ставропольский край", "126" to "Ставропольский край",
+        "27" to "Хабаровский край", "127" to "Хабаровский край",
+        "28" to "Амурская область", "128" to "Амурская область",
+        "29" to "Архангельская область", "129" to "Архангельская область",
+        "30" to "Астраханская область", "130" to "Астраханская область",
+        "31" to "Белгородская область", "131" to "Белгородская область",
+        "32" to "Брянская область", "132" to "Брянская область",
+        "33" to "Владимирская область", "133" to "Владимирская область",
+        "34" to "Волгоградская область", "134" to "Волгоградская область",
+        "35" to "Вологодская область", "135" to "Вологодская область",
+        "36" to "Воронежская область", "136" to "Воронежская область",
+        "37" to "Ивановская область", "137" to "Ивановская область",
+        "38" to "Иркутская область", "138" to "Иркутская область",
+        "39" to "Калининградская область", "139" to "Калининградская область",
+        "91" to "Калининградская область",
+        "40" to "Калужская область", "140" to "Калужская область",
+        "41" to "Камчатский край", "141" to "Камчатский край",
+        "42" to "Кемеровская область — Кузбасс", "142" to "Кемеровская область — Кузбасс",
+        "43" to "Кировская область", "143" to "Кировская область",
+        "44" to "Костромская область", "144" to "Костромская область",
+        "45" to "Курганская область", "145" to "Курганская область",
+        "46" to "Курская область", "146" to "Курская область",
+        "47" to "Ленинградская область", "147" to "Ленинградская область",
+        "48" to "Липецкая область", "148" to "Липецкая область",
+        "49" to "Магаданская область", "149" to "Магаданская область",
+        "50" to "Московская область", "90" to "Московская область",
+        "150" to "Московская область", "190" to "Московская область",
+        "250" to "Московская область", "550" to "Московская область",
+        "750" to "Московская область", "790" to "Московская область",
+        "51" to "Мурманская область", "151" to "Мурманская область",
+        "52" to "Нижегородская область", "152" to "Нижегородская область", "252" to "Нижегородская область",
+        "53" to "Новгородская область", "153" to "Новгородская область",
+        "54" to "Новосибирская область", "154" to "Новосибирская область", "754" to "Новосибирская область",
+        "55" to "Омская область", "155" to "Омская область",
+        "56" to "Оренбургская область", "156" to "Оренбургская область",
+        "57" to "Орловская область", "157" to "Орловская область",
+        "58" to "Пензенская область", "158" to "Пензенская область",
+        "59" to "Пермский край", "159" to "Пермский край",
+        "60" to "Псковская область",
+        "61" to "Ростовская область", "161" to "Ростовская область", "761" to "Ростовская область",
+        "62" to "Рязанская область", "162" to "Рязанская область",
+        "63" to "Самарская область", "163" to "Самарская область", "763" to "Самарская область",
+        "64" to "Саратовская область", "164" to "Саратовская область",
+        "65" to "Сахалинская область", "165" to "Сахалинская область",
+        "66" to "Свердловская область", "96" to "Свердловская область",
+        "196" to "Свердловская область",
+        "67" to "Смоленская область", "167" to "Смоленская область",
+        "68" to "Тамбовская область", "168" to "Тамбовская область",
+        "69" to "Тверская область", "169" to "Тверская область",
+        "70" to "Томская область", "170" to "Томская область",
+        "71" to "Тульская область", "171" to "Тульская область",
+        "72" to "Тюменская область", "172" to "Тюменская область",
+        "73" to "Ульяновская область", "173" to "Ульяновская область",
+        "74" to "Челябинская область", "174" to "Челябинская область", "774" to "Челябинская область",
+        "75" to "Забайкальский край", "175" to "Забайкальский край",
+        "76" to "Ярославская область", "176" to "Ярославская область",
+        "77" to "Москва", "97" to "Москва", "99" to "Москва",
+        "177" to "Москва", "197" to "Москва", "199" to "Москва",
+        "777" to "Москва", "797" to "Москва", "799" to "Москва", "977" to "Москва",
+        "78" to "Санкт-Петербург", "98" to "Санкт-Петербург",
+        "178" to "Санкт-Петербург", "198" to "Санкт-Петербург", "778" to "Санкт-Петербург",
+        "79" to "Еврейская автономная область", "179" to "Еврейская автономная область",
+        "80" to "Донецкая Народная Республика", "180" to "Донецкая Народная Республика",
+        "81" to "Луганская Народная Республика", "181" to "Луганская Народная Республика",
+        "82" to "Республика Крым", "182" to "Республика Крым",
+        "83" to "Ненецкий автономный округ",
+        "84" to "Херсонская область", "184" to "Херсонская область",
+        "85" to "Запорожская область", "185" to "Запорожская область",
+        "86" to "Ханты-Мансийский АО — Югра", "186" to "Ханты-Мансийский АО — Югра",
+        "87" to "Чукотский автономный округ", "187" to "Чукотский автономный округ",
+        "89" to "Ямало-Ненецкий автономный округ", "189" to "Ямало-Ненецкий автономный округ",
+        "92" to "Севастополь", "192" to "Севастополь",
+        "94" to "Байконур",
+        "95" to "Чеченская Республика", "195" to "Чеченская Республика"
+    )
+
+    /** @return название региона по коду или null, если код не распознан */
+    fun extractRegion(code: String?): String? =
+        code?.trim()?.let { regionNames[it] }
+}

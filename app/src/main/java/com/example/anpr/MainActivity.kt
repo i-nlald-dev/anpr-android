@@ -159,8 +159,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             // Show first plate (or combine multiple)
             val plate = results.first()
-            plateNumberText.text = "${plate.plateText} ${plate.region}"
-            regionText.text = plate.region
+            plateNumberText.text = plate.plateText
+            regionText.text = plate.regionName ?: "Unknown region"
         }
     }
 }

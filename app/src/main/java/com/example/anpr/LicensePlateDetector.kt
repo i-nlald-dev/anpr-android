@@ -70,11 +70,12 @@ class LicensePlateDetector(private val context: android.content.Context) {
                     .mapNotNull { extractPlateNumber(it) }
                     .distinctBy { it.first }
 
-                plates.map { (plate, region) ->
+                plates.map { (plate, regionCode) ->
                     PlateDetection(
                         boundingBox = RectF(0f, 0f, 1f, 1f),
                         plateText = plate,
-                        region = region ?: RegionDecoder.extractRegion(plate),
+                        regionCode = regionCode,
+                        regionName = RegionDecoder.extractRegion(regionCode),
                         confidence = 0.8f
                     )
                 }
