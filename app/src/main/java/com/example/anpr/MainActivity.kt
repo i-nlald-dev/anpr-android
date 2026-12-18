@@ -3,7 +3,6 @@ package com.example.anpr
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.RectF
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -55,7 +54,8 @@ class MainActivity : AppCompatActivity() {
     private fun setupUI() {
         previewView = findViewById(R.id.cameraPreview)
         val captureButton = findViewById<Button>(R.id.captureButton)
-        val resultText = findViewById<TextView>(R.id.resultText)
+        val plateNumberText = findViewById<TextView>(R.id.plateNumberText)
+        val regionText = findViewById<TextView>(R.id.regionText)
         
         captureButton.setOnClickListener {
             captureImageForDetection()
@@ -150,15 +150,17 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun showResults(results: List<PlateDetection>) {
-        val resultText = findViewById<TextView>(R.id.resultText)
+        val plateNumberText = findViewById<TextView>(R.id.plateNumberText)
+        val regionText = findViewById<TextView>(R.id.regionText)
         
         if (results.isEmpty()) {
-            resultText.text = "No plates detected"
+            plateNumberText.text = ""
+            regionText.text = "No plates detected"
         } else {
-            val plateText = results.joinToString("\n") { result ->
-                "Plate: ${result.plateText}\nRegion: ${result.region}\nConfidence: ${String.format("%.2f", result.confidence)}"
-            }
-            resultText.text = plateText
+            // Show first plate (or combine multiple)
+            val plate = results.first()
+            plateNumberText.text = "${plate.plateText} ${plate.region}"
+            regionText.text = plate.region
         }
     }
 }

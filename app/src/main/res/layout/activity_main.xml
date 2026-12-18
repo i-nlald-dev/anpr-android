@@ -16,7 +16,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:padding="16dp"
+        android:gravity="center_vertical">
 
         <Button
             android:id="@+id/captureButton"
@@ -25,16 +26,29 @@
             android:text="Capture"
             android:layout_gravity="center_vertical" />
 
+        <!-- Plate number display -->
         <TextView
-            android:id="@+id/resultText"
+            android:id="@+id/plateNumberText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="16dp"
-            android:text="Tap capture to detect plates"
-            android:textSize="16sp"
+            android:text=""
+            android:textSize="20sp"
+            android:textStyle="bold"
             android:textColor="@android:color/black" />
 
     </LinearLayout>
+
+    <!-- Region display -->
+    <TextView
+        android:id="@+id/regionText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
+        android:text=""
+        android:textSize="16sp"
+        android:textColor="@android:color/darker_gray" />
 
 </LinearLayout>
