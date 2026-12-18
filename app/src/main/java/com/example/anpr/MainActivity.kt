@@ -34,6 +34,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cameraExecutor: ExecutorService
     private lateinit var plateDetector: LicensePlateDetector
     
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        
+        // Initialize detector
+        plateDetector = LicensePlateDetector(this)
+        
+        setupUI()
+        checkPermissionsAndStartCamera()
+    }
+    
     // CameraX components
     private var imageCapture: ImageCapture? = null
     private var cameraProvider: ProcessCameraProvider? = null
