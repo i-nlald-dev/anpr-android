@@ -21,6 +21,23 @@ class LicensePlateDetector(private val context: android.content.Context) {
     private val textRecognizer: TextRecognizer =
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
+    companion object {
+        // Все 12 букв российского стандарта имеют латинских двойников
+        private val latinToCyrillic = mapOf(
+            'A' to 'А', 'B' to 'В', 'E' to 'Е', 'K' to 'К', 'M' to 'М',
+            'H' to 'Н', 'O' to 'О', 'P' to 'Р', 'C' to 'С', 'T' to 'Т',
+            'X' to 'Х', 'Y' to 'У'
+        )
+
+        // Полный формат: Б 123 ББ 77|777
+        private val plateFullRegex =
+            Regex("([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})(\d{2,3})")
+
+        // Без кода региона — если нижняя строка не попала в кадр
+        private val plateNoRegionRegex =
+            Regex("([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})")
+    }
+
     /**
      * Detect license plates in an image
      * @param bitmap Input image
@@ -50,14 +67,14 @@ class LicensePlateDetector(private val context: android.content.Context) {
 
                 // Filter for plate-like patterns and split main/region part
                 val plates = rawTexts
-                    .mapNotNull { parsePlate(it) }
-                    .distinct()
+                    .mapNotNull { extractPlateNumber(it) }
+                    .distinctBy { it.first }
 
-                plates.map { (main, regionCode) ->
+                plates.map { (plate, region) ->
                     PlateDetection(
                         boundingBox = RectF(0f, 0f, 1f, 1f),
-                        plateText = main,
-                        region = RegionDecoder.extractRegion(regionCode),
+                        plateText = plate,
+                        region = region ?: RegionDecoder.extractRegion(plate),
                         confidence = 0.8f
                     )
                 }
@@ -68,48 +85,29 @@ class LicensePlateDetector(private val context: android.content.Context) {
     }
 
     /**
-     * Parse plate text and extract main part + region code
-     * Format: [LETTERS][DIGITS][LETTERS] [REGION_CODE]
-     * Examples: X777ЕР 99, A123ВС 77, B456DE 199
+     * Normalize text from Latin to Cyrillic for Russian plates
      */
-    private fun parsePlate(text: String): Pair<String, String>? {
-        val cleaned = text.uppercase().replace(" ", "")
-        
-        // Pattern 1: Letter + 3 digits + 2 letters + optional space + 2-3 digit region code
-        // Examples: X777ЕР 99, A123ВС 77, B456DE 199
-        val pattern1 = Regex("""([АВЕКМНОРСТУХ])\d{3}([АВЕКМНОРСТУХ]{2})(?:\s?(\d{2,3}))?""")
-        val match1 = pattern1.find(cleaned)
-        
-        if (match1 != null) {
-            val main = "${match1.groupValues[1]}${match1.groupValues[2]}"
-            val regionCode = match1.groupValues[3]
-            
-            if (regionCode.isNotEmpty()) {
-                return Pair(main, regionCode)
-            }
+    private fun normalize(raw: String): String =
+        raw.uppercase()
+            .replace(" ", "")
+            .map { latinToCyrillic[it] ?: it }
+            .joinToString("")
+
+    /**
+     * Extract plate number and region from OCR text
+     * @return pair (full plate number, region code) or null if not a valid plate
+     */
+    private fun extractPlateNumber(rawText: String): Pair<String, String?>? {
+        val cleaned = normalize(rawText)
+
+        // Try full format with region code first
+        plateFullRegex.find(cleaned)?.let { m ->
+            return "${m.groupValues[1]}${m.groupValues[2]}${m.groupValues[3]}${m.groupValues[4]}" to m.groupValues[4]
         }
         
-        // Pattern 2: If no space, try to find region code at the end
-        // Examples: X777ЕР99, A123ВС77, B456DE199
-        val pattern2 = Regex("""([АВЕКМНОРСТУХ])\d{3}([АВЕКМНОРСТУХ]{2})(\d{2,3})$""")
-        val match2 = pattern2.find(cleaned)
-        
-        if (match2 != null) {
-            val main = "${match2.groupValues[1]}${match2.groupValues[2]}"
-            val regionCode = match2.groupValues[3]
-            
-            return Pair(main, regionCode)
-        }
-        
-        // Pattern 3: Fallback - just extract digits for region
-        val digitsOnly = cleaned.filter { it.isDigit() }
-        if (digitsOnly.length >= 2 && digitsOnly.length <= 3) {
-            val main = cleaned.takeWhile { !it.isDigit() }
-            val regionCode = digitsOnly
-            
-            if (main.isNotEmpty() && regionCode.isNotEmpty()) {
-                return Pair(main, regionCode)
-            }
+        // Try without region code
+        plateNoRegionRegex.find(cleaned)?.let { m ->
+            return "${m.groupValues[1]}${m.groupValues[2]}${m.groupValues[3]}" to null
         }
         
         return null

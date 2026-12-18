@@ -102,10 +102,18 @@ object RegionDecoder {
      * @return Region name or "Unknown region"
      */
     fun extractRegion(plateText: String): String {
-        // Extract first 1-3 digits (region code)
-        val regionCode = plateText.filter { it.isDigit() }.take(3).toIntOrNull() ?: return "Unknown region"
+        // Extract LAST 2-3 digits (region code is always at the end)
+        val digits = plateText.filter { it.isDigit() }
+        if (digits.isEmpty()) return "Unknown region"
         
-        return regionMap[regionCode.toString()] ?: "Unknown region ($regionCode)"
+        // Take last 2-3 digits as region code
+        val regionCode = when {
+            digits.length >= 3 -> digits.takeLast(3)
+            digits.length == 2 -> digits
+            else -> return "Unknown region"
+        }
+        
+        return regionMap[regionCode] ?: "Unknown region ($regionCode)"
     }
     
     /**
