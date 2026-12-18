@@ -5,7 +5,7 @@ import android.graphics.RectF
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.TextRecognizerOptions
+import com.google.mlkit.vision.text.TextRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -17,10 +17,7 @@ import kotlin.coroutines.suspendCoroutine
  */
 class LicensePlateDetector(private val context: android.content.Context) {
     
-    private val textRecognizer = TextRecognition.getClient(
-        TextRecognizerOptions.Builder()
-            .build()
-    )
+    private val textRecognizer: TextRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     
     /**
      * Detect license plates in an image
@@ -37,14 +34,17 @@ class LicensePlateDetector(private val context: android.content.Context) {
                             continuation.resume(result)
                         }
                         .addOnFailureListener { 
-                            continuation.resume(TextResultEmpty())
+                            continuation.resume(null)
                         }
                 }
                 
-                // Extract all lines
-                val rawTexts = text.textBlocks
-                    .flatMap { block -> block.lines }
-                    .map { it.text.trim() }
+                val rawTexts: List<String> = if (text != null) {
+                    text.textBlocks
+                        .flatMap { block -> block.lines }
+                        .map { it.text.trim() }
+                } else {
+                    emptyList()
+                }
                 
                 // Filter for plate-like patterns
                 val plates = rawTexts
@@ -93,10 +93,4 @@ class LicensePlateDetector(private val context: android.content.Context) {
     fun close() {
         textRecognizer.close()
     }
-}
-
-// Empty Text wrapper for failure case
-private class TextResultEmpty : Text() {
-    override val text: String = ""
-    override val textBlocks: List<Text.Block> = emptyList()
 }
