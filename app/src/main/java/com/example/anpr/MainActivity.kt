@@ -18,6 +18,10 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -128,12 +132,12 @@ class MainActivity : AppCompatActivity() {
         )
     }
     
-    private fun getBitmapFromUri(uri: Uri): Bitmap {
-        return MediaStore.Images.Media.getBitmap(contentResolver, uri)
+    private fun getBitmapFromUri(uri: android.net.Uri): Bitmap {
+        return android.provider.MediaStore.Images.Media.getBitmap(contentResolver, uri)
     }
     
     private fun processImageForPlates(bitmap: Bitmap) {
-        lifecycleScope.launch(Dispatchers.Default) {
+        CoroutineScope(Dispatchers.Default).launch {
             val results = plateDetector.detectPlates(bitmap)
             
             withContext(Dispatchers.Main) {

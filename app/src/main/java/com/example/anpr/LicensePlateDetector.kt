@@ -1,5 +1,3 @@
-// License Plate Detection using TFLite and OpenCV preprocessing
-
 package com.example.anpr
 
 import android.content.Context
@@ -62,15 +60,12 @@ class LicensePlateDetector(private val context: Context) {
         
         // Convert to ByteBuffer (RGB format)
         val inputBuffer = ByteBuffer.allocateDirect(
-            Bitmap.ByteCount * 3
+            resizedBitmap.byteCount * 3
         ).order(ByteOrder.nativeOrder())
         
         // Extract pixels and convert to float [0, 1]
         val intValues = IntArray(resizedBitmap.width * resizedBitmap.height)
         resizedBitmap.getPixels(intValues, 0, resizedBitmap.width, 0, 0, resizedBitmap.width, resizedBitmap.height)
-        
-        var pixelIdx = 0
-        var byteIdx = 0
         
         for (i in intValues) {
             val r = ((i shr 16) and 0xFF) / 255.0f
