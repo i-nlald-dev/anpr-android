@@ -60,6 +60,9 @@ dependencies {
     // OpenCV (optional - can be used for preprocessing)
     // implementation 'org.opencv:opencv:4.8.0'
     
+    // Google ML Kit - on-device OCR (supports Cyrillic)
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    
     // Kotlin Coroutines
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     
