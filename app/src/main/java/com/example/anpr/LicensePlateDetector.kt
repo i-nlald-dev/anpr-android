@@ -113,7 +113,7 @@ class LicensePlateDetector(private val context: android.content.Context) {
                 val sorted = lines.sortedWith(compareBy<RawLine>({ it.box.top }, { it.box.left }))
                 for (i in sorted.indices) {
                     for (j in i + 1 until minOf(i + 3, sorted.size)) {
-                        val a, b = sorted[i] to sorted[j]
+                        val (a, b) = sorted[i] to sorted[j]
                         if (a.box.top - b.box.bottom > 0.6f * (a.box.height() + b.box.height())) continue
                         val union = RectF(
                             minOf(a.box.left, b.box.left), minOf(a.box.top, b.box.top),
