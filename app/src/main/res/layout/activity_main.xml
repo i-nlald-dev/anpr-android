@@ -45,14 +45,14 @@
 
     </LinearLayout>
 
-    <!-- Region display -->
+    <!-- Region display: above the controls bar, not overlapping it -->
     <TextView
         android:id="@+id/regionText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp"
+        android:paddingBottom="96dp"
         android:text=""
         android:textSize="16sp"
         android:textColor="@android:color/darker_gray" />

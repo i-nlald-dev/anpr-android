@@ -8,6 +8,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.exifinterface.media.ExifInterface
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -130,8 +131,9 @@ class MainActivity : AppCompatActivity() {
                     val uri = outputFileResults.savedUri ?: android.net.Uri.fromFile(
                         java.io.File(cacheDir, "capture.jpg")
                     )
+                    val file = java.io.File(cacheDir, "capture.jpg")
                     val bitmap = getBitmapFromUri(uri)
-                    processImageForPlates(bitmap)
+                    processImageForPlates(applyExifOrientation(bitmap, file))
                 }
             }
         )
@@ -139,6 +141,31 @@ class MainActivity : AppCompatActivity() {
     
     private fun getBitmapFromUri(uri: android.net.Uri): Bitmap {
         return android.provider.MediaStore.Images.Media.getBitmap(contentResolver, uri)
+    }
+
+    /**
+     * CameraX writes JPEGs with EXIF orientation; MediaStore.getBitmap does not
+     * apply it on all devices. Rotate to upright so detector boxes and the
+     * overlay share the same (rotation = 0) coordinate space as the preview.
+     */
+    private fun applyExifOrientation(bitmap: Bitmap, file: java.io.File): Bitmap {
+        val orientation = try {
+            ExifInterface(file).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (e: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val matrix = android.graphics.Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.postRotate(90f); matrix.preScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(-90f); matrix.preScale(-1f, 1f) }
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
     
     private fun processImageForPlates(bitmap: Bitmap) {
@@ -151,7 +178,9 @@ class MainActivity : AppCompatActivity() {
                 // Update overlay with detections
                 overlayView.frameWidth = bitmap.width
                 overlayView.frameHeight = bitmap.height
-                overlayView.frameRotation = 0  // Assume portrait mode
+                // Bitmap already rotated upright via EXIF -> same orientation
+                // as the PreviewView, so rotation = 0 is correct.
+                overlayView.frameRotation = 0
                 overlayView.setDetections(results)
             }
         }
