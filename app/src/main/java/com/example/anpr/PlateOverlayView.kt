@@ -88,8 +88,9 @@ class PlateOverlayView @JvmOverloads constructor(
             else -> RectF(source)
         }
         
-        val rw = rotated.width()
-        val rh = rotated.height()
+        // Rotated frame dimensions (not the box!): after 90/270 they swap.
+        val rw = if (frameRotation == 90 || frameRotation == 270) frameHeight.toFloat() else frameWidth.toFloat()
+        val rh = if (frameRotation == 90 || frameRotation == 270) frameWidth.toFloat() else frameHeight.toFloat()
 
         // PreviewView with FILL_CENTER scales frame to fill view with cropping
         val scaleX = width.toFloat() / rw

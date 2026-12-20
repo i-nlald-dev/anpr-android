@@ -78,6 +78,9 @@ class LicensePlateDetector(private val context: android.content.Context) {
                         }
                 }
 
+                // ML Kit returns boxes in scaled-bitmap pixels; convert back
+                // to the original bitmap coordinates MainActivity uses for frameWidth/Height.
+                val boxScale = bitmap.width.toFloat() / scaledBitmap.width.toFloat()
                 val plates = mutableListOf<PlateDetection>()
                 
                 if (text != null) {
@@ -85,7 +88,11 @@ class LicensePlateDetector(private val context: android.content.Context) {
                     for (block in text.textBlocks) {
                         for (line in block.lines) {
                             val lineText = line.text.trim()
-                            val box = line.boundingBox
+                            val scaledBox = line.boundingBox ?: continue
+                            val box = RectF(
+                                scaledBox.left * boxScale, scaledBox.top * boxScale,
+                                scaledBox.right * boxScale, scaledBox.bottom * boxScale
+                            )
                             
                             // Try to parse as plate
                             val parsed = extractPlateNumber(lineText)
@@ -97,7 +104,7 @@ class LicensePlateDetector(private val context: android.content.Context) {
                                         regionName = RegionDecoder.extractRegion(regionCode),
                                         regionCode = regionCode,
                                         confidence = 0.8f,
-                                        boundingBox = RectF(box)  // Real coordinates!
+                                        boundingBox = box // Original-bitmap coordinates
                                     )
                                 )
                             }
